@@ -1,0 +1,230 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Bat Move for WooCommerce 1.0.0\n"
+"Report-Msgid-Bugs-To: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Domain: bat-move\n"
+
+msgid "Track your delivery:"
+msgstr ""
+
+msgid "Sent to Bat Move. Tracking code: %s"
+msgstr ""
+
+msgid "Bat Move already had this shipment. Edits made to the order since the first send were not sent."
+msgstr ""
+
+msgid "Bat Move could not find the delivery zone from the city and governorate"
+msgstr ""
+
+msgid "Cancelled in Bat Move."
+msgstr ""
+
+msgid "Bat Move could not cancel the shipment: %s"
+msgstr ""
+
+msgid "Send to Bat Move"
+msgstr ""
+
+msgid "Queued for Bat Move."
+msgstr ""
+
+msgid "the customer phone is not a valid Egyptian mobile number"
+msgstr ""
+
+msgid "the delivery address is missing or too short"
+msgstr ""
+
+msgid "cash on delivery is only supported in EGP"
+msgstr ""
+
+msgid "Bat Move delivers inside Egypt only"
+msgstr ""
+
+msgid "Bat Move shipment not created: %s. Fix the order and use \"Send to Bat Move\" to try again."
+msgstr ""
+
+msgid "Bat Move"
+msgstr ""
+
+msgid "Not sent. The last attempt failed."
+msgstr ""
+
+msgid "Not sent to Bat Move yet."
+msgstr ""
+
+msgid "Track shipment"
+msgstr ""
+
+msgid "Return request: %s"
+msgstr ""
+
+msgid "Request a return"
+msgstr ""
+
+msgid "Return"
+msgstr ""
+
+msgid "Exchange"
+msgstr ""
+
+msgid "Reason"
+msgstr ""
+
+msgid "Send request"
+msgstr ""
+
+msgid "You do not have permission to do this."
+msgstr ""
+
+msgid "Order not found."
+msgstr ""
+
+msgid "Return request not sent: a reason is required."
+msgstr ""
+
+msgid "Bat Move %s requested."
+msgstr ""
+
+msgid "Bat Move rejected the return request: %s"
+msgstr ""
+
+msgid "Bat Move: return requested."
+msgstr ""
+
+msgid "Bat Move: return approved."
+msgstr ""
+
+msgid "Bat Move: return rejected."
+msgstr ""
+
+msgid "Bat Move: return picked up from the customer."
+msgstr ""
+
+msgid "Bat Move: return received at the warehouse."
+msgstr ""
+
+msgid "Bat Move: return completed. Refund the customer manually if needed."
+msgstr ""
+
+msgid "Bat Move: return cancelled."
+msgstr ""
+
+msgid "Bat Move: replacement shipment created."
+msgstr ""
+
+msgid "Connection"
+msgstr ""
+
+msgid "API base URL"
+msgstr ""
+
+msgid "API key"
+msgstr ""
+
+msgid "Create a key in your Bat Move dashboard. It needs the orders, returns and webhooks scopes."
+msgstr ""
+
+msgid "Actions"
+msgstr ""
+
+msgid "Orders"
+msgstr ""
+
+msgid "Auto-send"
+msgstr ""
+
+msgid "Send orders to Bat Move when they reach Processing"
+msgstr ""
+
+msgid "On delivery"
+msgstr ""
+
+msgid "Mark the WooCommerce order Completed when Bat Move delivers it"
+msgstr ""
+
+msgid "Pickup address"
+msgstr ""
+
+msgid "Street"
+msgstr ""
+
+msgid "City"
+msgstr ""
+
+msgid "Governorate"
+msgstr ""
+
+msgid "Select a governorate"
+msgstr ""
+
+msgid "Phone"
+msgstr ""
+
+msgid "The API base URL must use https. The previous value was kept."
+msgstr ""
+
+msgid "Saved. Leave empty to keep it."
+msgstr ""
+
+msgid "Test connection"
+msgstr ""
+
+msgid "Connect webhook"
+msgstr ""
+
+msgid "Save your changes first: both buttons use the saved key. The webhook needs a public HTTPS site."
+msgstr ""
+
+msgid "Webhook: connected."
+msgstr ""
+
+msgid "Webhook: not connected. Orders sync every 10 minutes meanwhile."
+msgstr ""
+
+msgid "Save an API key first."
+msgstr ""
+
+msgid "Connection failed: %s"
+msgstr ""
+
+msgid "Connected as %1$s (%2$s)."
+msgstr ""
+
+msgid "Could not register the webhook: %s"
+msgstr ""
+
+msgid "Webhook connected. Status updates will arrive instantly."
+msgstr ""
+
+msgid "Bat Move status: %s"
+msgstr ""
+
+msgid "The WooCommerce order was left unchanged."
+msgstr ""
+
+msgid "Processing"
+msgstr ""
+
+msgid "Out for delivery"
+msgstr ""
+
+msgid "Delivered"
+msgstr ""
+
+msgid "Delivery attempt failed"
+msgstr ""
+
+msgid "Cancelled"
+msgstr ""
+
+msgid "Returned"
+msgstr ""
+
+msgid "%d order queued for Bat Move."
+msgid_plural "%d orders queued for Bat Move."
+
+msgstr[0] ""
+msgstr[1] ""
