@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Bat Move for WooCommerce
  * Description:       Send WooCommerce orders to Bat Move same-day delivery and keep tracking in sync.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Requires Plugins:  woocommerce
@@ -19,7 +19,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BATMOVE_VERSION', '1.0.0' );
+define( 'BATMOVE_VERSION', '1.1.0' );
 define( 'BATMOVE_FILE', __FILE__ );
 define( 'BATMOVE_DIR', plugin_dir_path( __FILE__ ) );
 
@@ -47,6 +47,20 @@ add_action(
 		BatMove_Webhook::register();
 		BatMove_Returns::register();
 		BatMove_Display::register();
+
+		add_action(
+			'woocommerce_shipping_init',
+			static function () {
+				require_once BATMOVE_DIR . 'includes/class-batmove-shipping-method.php';
+			}
+		);
+		add_filter(
+			'woocommerce_shipping_methods',
+			static function ( $methods ) {
+				$methods['batmove'] = 'BatMove_Shipping_Method';
+				return $methods;
+			}
+		);
 
 		add_filter(
 			'woocommerce_get_settings_pages',

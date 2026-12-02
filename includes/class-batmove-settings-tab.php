@@ -57,7 +57,7 @@ class BatMove_Settings_Tab extends WC_Settings_Page {
 				'title'    => __( 'API key', 'bat-move' ),
 				'id'       => 'batmove_api_key',
 				'type'     => 'batmove_secret',
-				'desc_tip' => __( 'Create a key in your Bat Move dashboard. It needs the orders, returns and webhooks scopes.', 'bat-move' ),
+				'desc_tip' => __( 'Create a key in your Bat Move dashboard. It needs the orders:read, orders:write, returns:write and webhooks:manage scopes.', 'bat-move' ),
 				'autoload' => false,
 			),
 			array(
@@ -93,35 +93,59 @@ class BatMove_Settings_Tab extends WC_Settings_Page {
 				'id'   => 'batmove_orders',
 			),
 			array(
-				'title' => __( 'Pickup address', 'bat-move' ),
+				'title' => __( 'Live rates', 'bat-move' ),
 				'type'  => 'title',
-				'id'    => 'batmove_pickup',
+				'desc'  => __( 'Shows a Bat Move delivery price at checkout. Add the "Bat Move" method to a shipping zone in WooCommerce > Settings > Shipping. Prices are in EGP, so the store currency must be EGP. Pickup comes from your Bat Move supplier address.', 'bat-move' ),
+				'id'    => 'batmove_rates',
 			),
 			array(
-				'title' => __( 'Street', 'bat-move' ),
-				'id'    => 'batmove_pickup_street',
-				'type'  => 'text',
+				'title'   => __( 'Live rates', 'bat-move' ),
+				'desc'    => __( 'Offer Bat Move delivery with a live price at checkout', 'bat-move' ),
+				'id'      => 'batmove_live_rates',
+				'type'    => 'checkbox',
+				'default' => 'no',
 			),
 			array(
-				'title' => __( 'City', 'bat-move' ),
-				'id'    => 'batmove_pickup_city',
-				'type'  => 'text',
+				'title'    => __( 'Title', 'bat-move' ),
+				'id'       => 'batmove_rates_title',
+				'type'     => 'text',
+				'default'  => 'Bat Move delivery',
+				'desc_tip' => __( 'Shown to the customer, followed by the delivery time.', 'bat-move' ),
 			),
 			array(
-				'title'   => __( 'Governorate', 'bat-move' ),
-				'id'      => 'batmove_pickup_governorate',
+				'title'   => __( 'Handling fee type', 'bat-move' ),
+				'id'      => 'batmove_handling_type',
 				'type'    => 'select',
-				'class'   => 'wc-enhanced-select',
-				'options' => array( '' => __( 'Select a governorate', 'bat-move' ) ) + (array) WC()->countries->get_states( 'EG' ),
+				'default' => 'fixed',
+				'options' => array(
+					'fixed'   => __( 'Fixed amount (EGP)', 'bat-move' ),
+					'percent' => __( 'Percent of the delivery price', 'bat-move' ),
+				),
 			),
 			array(
-				'title' => __( 'Phone', 'bat-move' ),
-				'id'    => 'batmove_pickup_phone',
-				'type'  => 'text',
+				'title'             => __( 'Handling fee', 'bat-move' ),
+				'id'                => 'batmove_handling_value',
+				'type'              => 'number',
+				'default'           => '0',
+				'custom_attributes' => array(
+					'min'  => '0',
+					'step' => '0.01',
+				),
+			),
+			array(
+				'title'             => __( 'Free delivery from (EGP)', 'bat-move' ),
+				'id'                => 'batmove_free_threshold',
+				'type'              => 'number',
+				'default'           => '0',
+				'desc_tip'          => __( 'Cart total at which delivery is free. 0 turns it off.', 'bat-move' ),
+				'custom_attributes' => array(
+					'min'  => '0',
+					'step' => '0.01',
+				),
 			),
 			array(
 				'type' => 'sectionend',
-				'id'   => 'batmove_pickup',
+				'id'   => 'batmove_rates',
 			),
 		);
 	}
@@ -144,7 +168,11 @@ class BatMove_Settings_Tab extends WC_Settings_Page {
 	 * @return string
 	 */
 	public function keep_saved_key( $value ) {
-		return '' === trim( (string) $value ) ? (string) get_option( 'batmove_api_key', '' ) : trim( (string) $value );
+		if ( '' === trim( (string) $value ) ) {
+			return (string) get_option( 'batmove_api_key', '' );
+		}
+		BatMove_Settings::set( 'disconnected', 'no' );
+		return trim( (string) $value );
 	}
 
 	/**

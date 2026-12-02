@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Bat Move for WooCommerce 1.0.0\n"
+"Project-Id-Version: Bat Move for WooCommerce 1.1.0\n"
 "Report-Msgid-Bugs-To: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -17,9 +17,6 @@ msgstr "تم إرسال الطلب إلى Bat Move. كود التتبع: %s"
 
 msgid "Bat Move already had this shipment. Edits made to the order since the first send were not sent."
 msgstr "كانت الشحنة موجودة بالفعل في Bat Move. لم يتم إرسال التعديلات التي تمت على الطلب بعد الإرسال الأول."
-
-msgid "Bat Move could not find the delivery zone from the city and governorate"
-msgstr "تعذر على Bat Move تحديد منطقة التوصيل من المدينة والمحافظة"
 
 msgid "Cancelled in Bat Move."
 msgstr "تم الإلغاء في Bat Move."
@@ -126,8 +123,8 @@ msgstr "رابط الـ API"
 msgid "API key"
 msgstr "مفتاح الـ API"
 
-msgid "Create a key in your Bat Move dashboard. It needs the orders, returns and webhooks scopes."
-msgstr "أنشئ مفتاحا من لوحة تحكم Bat Move. يجب أن يملك صلاحيات الطلبات والمرتجعات والـ webhooks."
+msgid "Create a key in your Bat Move dashboard. It needs the orders:read, orders:write, returns:write and webhooks:manage scopes."
+msgstr "أنشئ مفتاحا من لوحة تحكم Bat Move. يجب أن يملك صلاحيات orders:read وorders:write وreturns:write وwebhooks:manage."
 
 msgid "Actions"
 msgstr "الإجراءات"
@@ -146,24 +143,6 @@ msgstr "عند التسليم"
 
 msgid "Mark the WooCommerce order Completed when Bat Move delivers it"
 msgstr "اجعل طلب WooCommerce مكتملا عندما يسلمه Bat Move"
-
-msgid "Pickup address"
-msgstr "عنوان الاستلام"
-
-msgid "Street"
-msgstr "الشارع"
-
-msgid "City"
-msgstr "المدينة"
-
-msgid "Governorate"
-msgstr "المحافظة"
-
-msgid "Select a governorate"
-msgstr "اختر المحافظة"
-
-msgid "Phone"
-msgstr "الهاتف"
 
 msgid "The API base URL must use https. The previous value was kept."
 msgstr "يجب أن يستخدم رابط الـ API بروتوكول https. تم الإبقاء على القيمة السابقة."
@@ -239,3 +218,66 @@ msgstr[3] "تمت إضافة %d طلبات إلى قائمة Bat Move."
 msgstr[4] "تمت إضافة %d طلبا إلى قائمة Bat Move."
 
 msgstr[5] "تمت إضافة %d طلب إلى قائمة Bat Move."
+
+msgid "Live rates"
+msgstr "أسعار التوصيل المباشرة"
+
+msgid "Shows a Bat Move delivery price at checkout. Add the \"Bat Move\" method to a shipping zone in WooCommerce > Settings > Shipping. Prices are in EGP, so the store currency must be EGP. Pickup comes from your Bat Move supplier address."
+msgstr "يعرض سعر توصيل Bat Move عند إتمام الطلب. أضف طريقة \"Bat Move\" إلى منطقة شحن من WooCommerce > الإعدادات > الشحن. الأسعار بالجنيه المصري، لذلك يجب أن تكون عملة المتجر EGP. يؤخذ عنوان الاستلام من عنوان المورد المحفوظ في Bat Move."
+
+msgid "Offer Bat Move delivery with a live price at checkout"
+msgstr "عرض توصيل Bat Move بسعر مباشر عند إتمام الطلب"
+
+msgid "Title"
+msgstr "العنوان"
+
+msgid "Shown to the customer, followed by the delivery time."
+msgstr "يظهر للعميل متبوعا بمدة التوصيل."
+
+msgid "Handling fee type"
+msgstr "نوع رسوم التجهيز"
+
+msgid "Fixed amount (EGP)"
+msgstr "مبلغ ثابت (جنيه)"
+
+msgid "Percent of the delivery price"
+msgstr "نسبة من سعر التوصيل"
+
+msgid "Handling fee"
+msgstr "رسوم التجهيز"
+
+msgid "Free delivery from (EGP)"
+msgstr "توصيل مجاني من (جنيه)"
+
+msgid "Cart total at which delivery is free. 0 turns it off."
+msgstr "إجمالي السلة الذي يصبح عنده التوصيل مجانيا. 0 يعطل الخيار."
+
+msgid "Bat Move: needs review in your Bat Move dashboard (%s)"
+msgstr "Bat Move: يحتاج إلى مراجعة في لوحة تحكم Bat Move (%s)"
+
+msgid "Bat Move: order skipped (%s)"
+msgstr "Bat Move: تم تخطي الطلب (%s)"
+
+msgid "no reason given"
+msgstr "لم يذكر سبب"
+
+msgid "the integration is disconnected in Bat Move"
+msgstr "تم فصل الربط في Bat Move"
+
+msgid "Connected, but the live rates check failed (the key needs the orders:read scope): %s"
+msgstr "تم الاتصال، لكن فحص الأسعار المباشرة فشل (المفتاح يحتاج صلاحية orders:read): %s"
+
+msgid "Bat Move: this store was disconnected in your Bat Move dashboard, so orders are no longer sent."
+msgstr "Bat Move: تم فصل هذا المتجر من لوحة تحكم Bat Move، لذلك لم يعد يتم إرسال الطلبات."
+
+msgid "Reconnect, then run Test connection."
+msgstr "أعد الربط ثم اضغط اختبار الاتصال."
+
+msgid "Bat Move live rates are hidden because the store currency is not EGP."
+msgstr "أسعار Bat Move المباشرة مخفية لأن عملة المتجر ليست الجنيه المصري."
+
+msgid "Live Bat Move delivery price. Options are under WooCommerce > Settings > Bat Move."
+msgstr "سعر توصيل Bat Move المباشر. الخيارات في WooCommerce > الإعدادات > Bat Move."
+
+msgid "Leave empty to use the title from the Bat Move settings."
+msgstr "اتركه فارغا لاستخدام العنوان من إعدادات Bat Move."

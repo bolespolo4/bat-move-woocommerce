@@ -84,7 +84,7 @@ final class BatMove_Logic {
 
 	/**
 	 * @param array $order Order snapshot (see BatMove_Push::snapshot()).
-	 * @param array $cfg   prefix and pickup (street, city, governorate, phone).
+	 * @param array $cfg   prefix and store_url.
 	 * @return array {payload: array} or {errors: string[]}
 	 */
 	public static function build_payload( array $order, array $cfg ) {
@@ -98,7 +98,7 @@ final class BatMove_Logic {
 			$errors[] = 'phone';
 		}
 		$street = trim( $order['street'] );
-		if ( strlen( $street ) < 5 ) {
+		if ( ! $order['pickup_in_store'] && strlen( $street ) < 5 ) {
 			$errors[] = 'street';
 		}
 		$is_cod = 'cod' === $order['payment_method'];
@@ -109,38 +109,50 @@ final class BatMove_Logic {
 			return array( 'errors' => $errors );
 		}
 
-		$drop = array(
-			'street'      => $street,
-			'city'        => $order['city'],
-			'governorate' => '' !== $order['state_code'] ? $order['state_code'] : $order['state_label'],
+		$recipient = array(
+			'name'  => $order['name'],
+			'phone' => $phone,
 		);
+		$alt       = self::normalize_phone( $order['alt_phone'] );
+		if ( null !== $alt && $alt !== $phone ) {
+			$recipient['altPhone'] = $alt;
+		}
 
-		$pickup = array();
-		foreach ( array( 'street', 'city', 'governorate' ) as $field ) {
-			if ( ! empty( $cfg['pickup'][ $field ] ) ) {
-				$pickup[ $field ] = $cfg['pickup'][ $field ];
-			}
+		$destination = array(
+			'street'      => $street,
+			'governorate' => '' !== $order['state_code'] ? $order['state_code'] : $order['state_label'],
+			'city'        => $order['city'],
+		);
+		if ( '' !== $order['postcode'] ) {
+			$destination['postcode'] = $order['postcode'];
 		}
 
 		$payload = array(
-			'source'              => 'woocommerce',
-			'externalReference'   => self::reference( $cfg['prefix'], $order['id'] ),
+			'platform'            => 'woocommerce',
+			'storeUrl'            => $cfg['store_url'],
 			'platformOrderId'     => (string) $order['id'],
 			'platformOrderNumber' => (string) $order['number'],
-			'recipientName'       => $order['name'],
-			'recipientPhoneE164'  => $phone,
-			'pickupAddress'       => $pickup,
-			'dropAddress'         => $drop,
-			'cashOnDeliveryEgp'   => $is_cod ? self::cod_amount( $order['total'], $order['refunded'] ) : 0,
+			'externalReference'   => self::reference( $cfg['prefix'], $order['id'] ),
+			'paymentType'         => $is_cod ? 'cod' : 'prepaid',
+			'shippingMethodId'    => $order['shipping_method_id'],
+			'pickupInStore'       => (bool) $order['pickup_in_store'],
+			'total'               => round( (float) $order['total'], 2 ),
+			'currency'            => strtoupper( $order['currency'] ),
+			'recipient'           => $recipient,
+			'destination'         => $destination,
+			'weightKg'            => $order['weight_kg'],
+			'raw'                 => array(
+				'id'             => (int) $order['id'],
+				'number'         => (string) $order['number'],
+				'status'         => $order['status'],
+				'payment_method' => $order['payment_method'],
+				'currency'       => strtoupper( $order['currency'] ),
+				'total'          => (string) $order['total'],
+				'created'        => $order['created'],
+			),
 		);
-
-		$alt = self::normalize_phone( $order['alt_phone'] );
-		if ( null !== $alt && $alt !== $phone ) {
-			$payload['recipientAltPhoneE164'] = $alt;
-		}
-		$supplier = self::normalize_phone( isset( $cfg['pickup']['phone'] ) ? $cfg['pickup']['phone'] : '' );
-		if ( null !== $supplier ) {
-			$payload['supplierPhoneE164'] = $supplier;
+		if ( $is_cod ) {
+			$payload['codAmountEgp'] = self::cod_amount( $order['total'], $order['refunded'] );
 		}
 		if ( '' !== trim( $order['note'] ) ) {
 			$payload['customerNote'] = self::truncate( trim( $order['note'] ), 500 );
@@ -150,6 +162,110 @@ final class BatMove_Logic {
 		}
 
 		return array( 'payload' => $payload );
+	}
+
+	/**
+	 * @param array $lines   Each with weight_kg (one unit) and quantity.
+	 * @param float $fallback Used when no line has a weight.
+	 * @return float
+	 */
+	public static function weight_kg( array $lines, $fallback = 2.0 ) {
+		$sum = 0.0;
+		foreach ( $lines as $line ) {
+			$sum += max( 0, (float) $line['weight_kg'] ) * max( 1, (int) $line['quantity'] );
+		}
+		return $sum > 0 ? round( $sum, 3 ) : (float) $fallback;
+	}
+
+	/**
+	 * The intake endpoint always answers 200, so the outcome field decides.
+	 *
+	 * @param int|null   $status HTTP status, null for a transport failure.
+	 * @param array|null $body   Decoded JSON body.
+	 * @return array state: sent|review|skipped|disconnected|error, plus order_id, duplicate or reason.
+	 */
+	public static function intake_outcome( $status, $body ) {
+		if ( 409 === $status && 'INTEGRATION_DISCONNECTED' === self::error_code( $body ) ) {
+			return array( 'state' => 'disconnected' );
+		}
+		if ( 200 !== $status || ! is_array( $body ) || empty( $body['outcome'] ) ) {
+			return array( 'state' => 'error' );
+		}
+		$reason = isset( $body['reason'] ) && is_string( $body['reason'] ) ? self::truncate( trim( $body['reason'] ), 200 ) : '';
+		switch ( $body['outcome'] ) {
+			case 'imported':
+			case 'duplicate':
+				if ( empty( $body['orderId'] ) || ! is_scalar( $body['orderId'] ) ) {
+					return array( 'state' => 'error' );
+				}
+				return array(
+					'state'     => 'sent',
+					'duplicate' => 'duplicate' === $body['outcome'],
+					'order_id'  => (string) $body['orderId'],
+				);
+			case 'review':
+			case 'skipped':
+				return array(
+					'state'  => $body['outcome'],
+					'reason' => $reason,
+				);
+		}
+		return array( 'state' => 'error' );
+	}
+
+	/**
+	 * @param string $governorate State code or name.
+	 * @param string $city        City.
+	 * @param float  $weight_kg   Parcel weight.
+	 * @return string Transient key; weights share a key per half kilo.
+	 */
+	public static function rates_cache_key( $governorate, $city, $weight_kg ) {
+		$bucket = ceil( max( 0, (float) $weight_kg ) * 2 ) / 2;
+		return 'batmove_rate_' . md5( strtolower( trim( $governorate ) ) . '|' . strtolower( trim( $city ) ) . '|' . $bucket );
+	}
+
+	/**
+	 * @param int|null   $status HTTP status, null for a transport failure.
+	 * @param array|null $body   Decoded JSON body.
+	 * @return array|null null on any error, otherwise available plus fee and eta when available.
+	 */
+	public static function map_rate( $status, $body ) {
+		if ( 200 !== $status || ! is_array( $body ) || ! array_key_exists( 'available', $body ) ) {
+			return null;
+		}
+		if ( true !== $body['available'] ) {
+			return array( 'available' => false );
+		}
+		if ( ! isset( $body['deliveryFeeEgp'] ) || ! is_numeric( $body['deliveryFeeEgp'] ) || $body['deliveryFeeEgp'] < 0 ) {
+			return null;
+		}
+		return array(
+			'available' => true,
+			'fee'       => round( (float) $body['deliveryFeeEgp'], 2 ),
+			'eta'       => isset( $body['etaText'] ) && is_string( $body['etaText'] ) ? self::truncate( trim( $body['etaText'] ), 60 ) : '',
+		);
+	}
+
+	/**
+	 * @param float $fee  Fee from Bat Move.
+	 * @param array $opts handling_type (fixed|percent), handling_value, free_threshold (0 = off), cart_total.
+	 * @return float
+	 */
+	public static function final_fee( $fee, array $opts ) {
+		if ( $opts['free_threshold'] > 0 && $opts['cart_total'] >= $opts['free_threshold'] ) {
+			return 0.0;
+		}
+		$handling = 'percent' === $opts['handling_type'] ? $fee * $opts['handling_value'] / 100 : $opts['handling_value'];
+		return round( $fee + max( 0, $handling ), 2 );
+	}
+
+	/**
+	 * @param string $title Method title.
+	 * @param string $eta   etaText from the API, may be empty.
+	 * @return string
+	 */
+	public static function rate_label( $title, $eta ) {
+		return '' !== $eta ? $title . ' (' . $eta . ')' : $title;
 	}
 
 	/**
@@ -229,17 +345,6 @@ final class BatMove_Logic {
 	public static function error_code( $body ) {
 		$error = is_array( $body ) && isset( $body['error'] ) && is_array( $body['error'] ) ? $body['error'] : $body;
 		return is_array( $error ) && ! empty( $error['code'] ) && is_string( $error['code'] ) ? $error['code'] : '';
-	}
-
-	/**
-	 * A reused key with an edited order is answered 409; repeating without the key returns the existing order.
-	 *
-	 * @param int|null   $status HTTP status.
-	 * @param array|null $body   Decoded JSON error body.
-	 * @return bool
-	 */
-	public static function should_retry_without_key( $status, $body ) {
-		return 409 === $status && 'IDEMPOTENCY_KEY_REUSED' === self::error_code( $body );
 	}
 
 	/**

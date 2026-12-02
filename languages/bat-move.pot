@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Bat Move for WooCommerce 1.0.0\n"
+"Project-Id-Version: Bat Move for WooCommerce 1.1.0\n"
 "Report-Msgid-Bugs-To: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -14,9 +14,6 @@ msgid "Sent to Bat Move. Tracking code: %s"
 msgstr ""
 
 msgid "Bat Move already had this shipment. Edits made to the order since the first send were not sent."
-msgstr ""
-
-msgid "Bat Move could not find the delivery zone from the city and governorate"
 msgstr ""
 
 msgid "Cancelled in Bat Move."
@@ -124,7 +121,7 @@ msgstr ""
 msgid "API key"
 msgstr ""
 
-msgid "Create a key in your Bat Move dashboard. It needs the orders, returns and webhooks scopes."
+msgid "Create a key in your Bat Move dashboard. It needs the orders:read, orders:write, returns:write and webhooks:manage scopes."
 msgstr ""
 
 msgid "Actions"
@@ -143,24 +140,6 @@ msgid "On delivery"
 msgstr ""
 
 msgid "Mark the WooCommerce order Completed when Bat Move delivers it"
-msgstr ""
-
-msgid "Pickup address"
-msgstr ""
-
-msgid "Street"
-msgstr ""
-
-msgid "City"
-msgstr ""
-
-msgid "Governorate"
-msgstr ""
-
-msgid "Select a governorate"
-msgstr ""
-
-msgid "Phone"
 msgstr ""
 
 msgid "The API base URL must use https. The previous value was kept."
@@ -228,3 +207,66 @@ msgid_plural "%d orders queued for Bat Move."
 
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Live rates"
+msgstr ""
+
+msgid "Shows a Bat Move delivery price at checkout. Add the \"Bat Move\" method to a shipping zone in WooCommerce > Settings > Shipping. Prices are in EGP, so the store currency must be EGP. Pickup comes from your Bat Move supplier address."
+msgstr ""
+
+msgid "Offer Bat Move delivery with a live price at checkout"
+msgstr ""
+
+msgid "Title"
+msgstr ""
+
+msgid "Shown to the customer, followed by the delivery time."
+msgstr ""
+
+msgid "Handling fee type"
+msgstr ""
+
+msgid "Fixed amount (EGP)"
+msgstr ""
+
+msgid "Percent of the delivery price"
+msgstr ""
+
+msgid "Handling fee"
+msgstr ""
+
+msgid "Free delivery from (EGP)"
+msgstr ""
+
+msgid "Cart total at which delivery is free. 0 turns it off."
+msgstr ""
+
+msgid "Bat Move: needs review in your Bat Move dashboard (%s)"
+msgstr ""
+
+msgid "Bat Move: order skipped (%s)"
+msgstr ""
+
+msgid "no reason given"
+msgstr ""
+
+msgid "the integration is disconnected in Bat Move"
+msgstr ""
+
+msgid "Connected, but the live rates check failed (the key needs the orders:read scope): %s"
+msgstr ""
+
+msgid "Bat Move: this store was disconnected in your Bat Move dashboard, so orders are no longer sent."
+msgstr ""
+
+msgid "Reconnect, then run Test connection."
+msgstr ""
+
+msgid "Bat Move live rates are hidden because the store currency is not EGP."
+msgstr ""
+
+msgid "Live Bat Move delivery price. Options are under WooCommerce > Settings > Bat Move."
+msgstr ""
+
+msgid "Leave empty to use the title from the Bat Move settings."
+msgstr ""

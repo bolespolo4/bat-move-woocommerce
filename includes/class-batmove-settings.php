@@ -31,6 +31,7 @@ final class BatMove_Settings {
 		add_action( 'admin_post_batmove_test', array( __CLASS__, 'handle_test' ) );
 		add_action( 'admin_post_batmove_connect', array( __CLASS__, 'handle_connect' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'show_notice' ) );
+		add_action( 'admin_notices', array( __CLASS__, 'show_alerts' ) );
 	}
 
 	/**
@@ -80,14 +81,33 @@ final class BatMove_Settings {
 	 */
 	public static function payload_config() {
 		return array(
-			'prefix' => self::site_prefix(),
-			'pickup' => array(
-				'street'      => (string) self::get( 'pickup_street' ),
-				'city'        => (string) self::get( 'pickup_city' ),
-				'governorate' => (string) self::get( 'pickup_governorate' ),
-				'phone'       => (string) self::get( 'pickup_phone' ),
-			),
+			'prefix'    => self::site_prefix(),
+			'store_url' => home_url(),
 		);
+	}
+
+	/**
+	 * @return array Live rate options with numbers already cast.
+	 */
+	public static function rates_config() {
+		return array(
+			'enabled'        => 'yes' === self::get( 'live_rates', 'no' ),
+			'title'          => (string) self::get( 'rates_title', 'Bat Move delivery' ),
+			'handling_type'  => 'percent' === self::get( 'handling_type', 'fixed' ) ? 'percent' : 'fixed',
+			'handling_value' => (float) self::get( 'handling_value', 0 ),
+			'free_threshold' => (float) self::get( 'free_threshold', 0 ),
+		);
+	}
+
+	/**
+	 * @return bool True after Bat Move answered that the integration was disconnected.
+	 */
+	public static function disconnected() {
+		return 'yes' === self::get( 'disconnected', 'no' );
+	}
+
+	public static function mark_disconnected() {
+		self::set( 'disconnected', 'yes' );
 	}
 
 	public static function settings_url() {
@@ -105,6 +125,23 @@ final class BatMove_Settings {
 			/* translators: %s: error reported by the API. */
 			self::finish( 'error', sprintf( __( 'Connection failed: %s', 'bat-move' ), $result['error'] ) );
 		}
+		$rates = $api->request(
+			'POST',
+			'/integrations/rates',
+			array(
+				'destination' => array(
+					'governorate' => 'EGC',
+					'city'        => 'Cairo',
+				),
+			),
+			array(),
+			10
+		);
+		if ( ! $rates['ok'] ) {
+			/* translators: %s: error reported by the API. */
+			self::finish( 'error', sprintf( __( 'Connected, but the live rates check failed (the key needs the orders:read scope): %s', 'bat-move' ), $rates['error'] ) );
+		}
+		self::set( 'disconnected', 'no' );
 		$name = isset( $result['body']['merchantName'] ) ? (string) $result['body']['merchantName'] : '';
 		$env  = isset( $result['body']['environment'] ) ? (string) $result['body']['environment'] : '';
 		/* translators: 1: merchant name, 2: environment such as live or test. */
@@ -157,6 +194,26 @@ final class BatMove_Settings {
 			esc_attr( $notice['type'] ),
 			esc_html( $notice['text'] )
 		);
+	}
+
+	public static function show_alerts() {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			return;
+		}
+		if ( self::disconnected() ) {
+			printf(
+				'<div class="notice notice-error"><p>%s <a href="%s">%s</a></p></div>',
+				esc_html__( 'Bat Move: this store was disconnected in your Bat Move dashboard, so orders are no longer sent.', 'bat-move' ),
+				esc_url( self::settings_url() ),
+				esc_html__( 'Reconnect, then run Test connection.', 'bat-move' )
+			);
+		}
+		if ( self::rates_config()['enabled'] && 'EGP' !== get_woocommerce_currency() ) {
+			printf(
+				'<div class="notice notice-warning"><p>%s</p></div>',
+				esc_html__( 'Bat Move live rates are hidden because the store currency is not EGP.', 'bat-move' )
+			);
+		}
 	}
 
 	private static function guard() {

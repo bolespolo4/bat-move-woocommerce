@@ -33,12 +33,13 @@ final class BatMove_Api {
 	 * @param string     $path    Path under the base URL.
 	 * @param array|null $body    JSON body.
 	 * @param array      $headers Extra headers.
+	 * @param int        $timeout Seconds.
 	 * @return array{ok: bool, status: int|null, body: array|null, error: string}
 	 */
-	public function request( $method, $path, $body = null, array $headers = array() ) {
+	public function request( $method, $path, $body = null, array $headers = array(), $timeout = 15 ) {
 		$args = array(
 			'method'      => $method,
-			'timeout'     => 15,
+			'timeout'     => $timeout,
 			'redirection' => 0,
 			'headers'     => array_merge(
 				array(

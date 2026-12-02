@@ -48,6 +48,12 @@ final class LogicTest extends TestCase {
 				'country'        => 'EG',
 				'note'           => '',
 				'items'          => array( '2x Mug', '1x Plate' ),
+				'postcode'       => '12511',
+				'weight_kg'      => 1.5,
+				'shipping_method_id' => 'flat_rate',
+				'pickup_in_store'    => false,
+				'status'         => 'processing',
+				'created'        => '2026-12-01T10:00:00+02:00',
 			),
 			$override
 		);
@@ -56,13 +62,8 @@ final class LogicTest extends TestCase {
 	private function cfg( array $override = array() ) {
 		return array_merge(
 			array(
-				'prefix'       => 'wc-ab12cd34',
-				'pickup'       => array(
-					'street'  => '5 Tahrir Sq',
-					'city'    => 'Cairo',
-					'governorate' => 'EGC',
-					'phone'   => '01234567890',
-				),
+				'prefix'    => 'wc-ab12cd34',
+				'store_url' => 'https://shop.example.com',
 			),
 			$override
 		);
@@ -72,23 +73,100 @@ final class LogicTest extends TestCase {
 		$built = BatMove_Logic::build_payload( $this->order(), $this->cfg() );
 		$p     = $built['payload'];
 
-		$this->assertSame( 'woocommerce', $p['source'] );
+		$this->assertSame( 'woocommerce', $p['platform'] );
+		$this->assertSame( 'https://shop.example.com', $p['storeUrl'] );
 		$this->assertSame( 'wc-ab12cd34-77', $p['externalReference'] );
 		$this->assertSame( '77', $p['platformOrderId'] );
-		$this->assertSame( 349.5, $p['cashOnDeliveryEgp'] );
-		$this->assertSame( '+201012345678', $p['recipientPhoneE164'] );
-		$this->assertSame( '+201234567890', $p['supplierPhoneE164'] );
+		$this->assertSame( 'cod', $p['paymentType'] );
+		$this->assertSame( 349.5, $p['total'] );
+		$this->assertSame( 349.5, $p['codAmountEgp'] );
+		$this->assertSame( 1.5, $p['weightKg'] );
+		$this->assertSame( 'flat_rate', $p['shippingMethodId'] );
+		$this->assertFalse( $p['pickupInStore'] );
+		$this->assertSame( '+201012345678', $p['recipient']['phone'] );
 		$this->assertSame( '2x Mug, 1x Plate', $p['itemsSummary'] );
-		$this->assertSame( 'EGGZ', $p['dropAddress']['governorate'] );
-		$this->assertSame( 'Giza', $p['dropAddress']['city'] );
-		$this->assertSame( 'EGC', $p['pickupAddress']['governorate'] );
-		$this->assertArrayNotHasKey( 'zoneId', $p['dropAddress'] );
+		$this->assertSame( 'EGGZ', $p['destination']['governorate'] );
+		$this->assertSame( 'Giza', $p['destination']['city'] );
+		$this->assertSame( '12511', $p['destination']['postcode'] );
 		$this->assertArrayNotHasKey( 'customerNote', $p );
+		$this->assertArrayNotHasKey( 'pickupAddress', $p );
+	}
+
+	public function test_raw_is_a_fixed_subset_without_payment_details() {
+		$order = $this->order( array( 'card_number' => '4242424242424242', 'payment_title' => 'Visa ending 4242' ) );
+		$raw   = BatMove_Logic::build_payload( $order, $this->cfg() )['payload']['raw'];
+		$this->assertSame( array( 'id', 'number', 'status', 'payment_method', 'currency', 'total', 'created' ), array_keys( $raw ) );
+		$this->assertStringNotContainsString( '4242', json_encode( $raw ) );
+	}
+
+	public function test_pickup_flag_and_method_are_passed_and_street_is_not_required() {
+		$p = BatMove_Logic::build_payload( $this->order( array( 'pickup_in_store' => true, 'shipping_method_id' => 'local_pickup', 'street' => '' ) ), $this->cfg() )['payload'];
+		$this->assertTrue( $p['pickupInStore'] );
+		$this->assertSame( 'local_pickup', $p['shippingMethodId'] );
+	}
+
+	public function test_weight_sums_lines_and_defaults_to_two_kg() {
+		$this->assertSame( 2.5, BatMove_Logic::weight_kg( array( array( 'weight_kg' => 0.5, 'quantity' => 3 ), array( 'weight_kg' => 1, 'quantity' => 1 ) ) ) );
+		$this->assertSame( 2.0, BatMove_Logic::weight_kg( array( array( 'weight_kg' => 0, 'quantity' => 2 ) ) ) );
+		$this->assertSame( 2.0, BatMove_Logic::weight_kg( array() ) );
+	}
+
+	public function test_intake_outcomes() {
+		$sent = BatMove_Logic::intake_outcome( 200, array( 'outcome' => 'imported', 'orderId' => 'ord_1', 'trackingCode' => 'BM1' ) );
+		$this->assertSame( array( 'state' => 'sent', 'duplicate' => false, 'order_id' => 'ord_1' ), $sent );
+		$this->assertTrue( BatMove_Logic::intake_outcome( 200, array( 'outcome' => 'duplicate', 'orderId' => 'ord_1' ) )['duplicate'] );
+		$this->assertSame( 'error', BatMove_Logic::intake_outcome( 200, array( 'outcome' => 'imported' ) )['state'] );
+
+		$review = BatMove_Logic::intake_outcome( 200, array( 'outcome' => 'review', 'reviewId' => 'r1', 'reason' => 'zone not matched' ) );
+		$this->assertSame( array( 'state' => 'review', 'reason' => 'zone not matched' ), $review );
+		$this->assertSame( array( 'state' => 'skipped', 'reason' => '' ), BatMove_Logic::intake_outcome( 200, array( 'outcome' => 'skipped' ) ) );
+
+		$this->assertSame( 'disconnected', BatMove_Logic::intake_outcome( 409, array( 'error' => array( 'code' => 'INTEGRATION_DISCONNECTED' ) ) )['state'] );
+		$this->assertSame( 'error', BatMove_Logic::intake_outcome( 409, array( 'code' => 'OTHER' ) )['state'] );
+		$this->assertSame( 'error', BatMove_Logic::intake_outcome( 503, null )['state'] );
+		$this->assertSame( 'error', BatMove_Logic::intake_outcome( null, null )['state'] );
+		$this->assertSame( 'error', BatMove_Logic::intake_outcome( 200, array( 'outcome' => 'weird' ) )['state'] );
+		$this->assertTrue( BatMove_Logic::retry_decision( 503, 1 )['retry'] );
+	}
+
+	public function test_rate_mapping() {
+		$ok = BatMove_Logic::map_rate( 200, array( 'available' => true, 'deliveryFeeEgp' => 45, 'currency' => 'EGP', 'etaText' => 'Same day' ) );
+		$this->assertSame( array( 'available' => true, 'fee' => 45.0, 'eta' => 'Same day' ), $ok );
+		$this->assertSame( array( 'available' => false ), BatMove_Logic::map_rate( 200, array( 'available' => false, 'deliveryFeeEgp' => null, 'reason' => 'no zone' ) ) );
+		$this->assertNull( BatMove_Logic::map_rate( 500, null ) );
+		$this->assertNull( BatMove_Logic::map_rate( null, null ) );
+		$this->assertNull( BatMove_Logic::map_rate( 200, array( 'available' => true, 'deliveryFeeEgp' => null ) ) );
+		$this->assertNull( BatMove_Logic::map_rate( 200, array( 'available' => true, 'deliveryFeeEgp' => -5 ) ) );
+		$this->assertNull( BatMove_Logic::map_rate( 200, array( 'foo' => 1 ) ) );
+	}
+
+	public function test_final_fee_handling_and_free_threshold() {
+		$base = array( 'handling_type' => 'fixed', 'handling_value' => 0.0, 'free_threshold' => 0.0, 'cart_total' => 100.0 );
+		$this->assertSame( 45.0, BatMove_Logic::final_fee( 45.0, $base ) );
+		$this->assertSame( 55.0, BatMove_Logic::final_fee( 45.0, array_merge( $base, array( 'handling_value' => 10.0 ) ) ) );
+		$this->assertSame( 49.5, BatMove_Logic::final_fee( 45.0, array_merge( $base, array( 'handling_type' => 'percent', 'handling_value' => 10.0 ) ) ) );
+		$this->assertSame( 0.0, BatMove_Logic::final_fee( 45.0, array_merge( $base, array( 'free_threshold' => 100.0, 'handling_value' => 10.0 ) ) ) );
+		$this->assertSame( 45.0, BatMove_Logic::final_fee( 45.0, array_merge( $base, array( 'free_threshold' => 101.0 ) ) ) );
+	}
+
+	public function test_rate_label() {
+		$this->assertSame( 'Bat Move delivery (Same day)', BatMove_Logic::rate_label( 'Bat Move delivery', 'Same day' ) );
+		$this->assertSame( 'Bat Move delivery', BatMove_Logic::rate_label( 'Bat Move delivery', '' ) );
+	}
+
+	public function test_rates_cache_key_buckets_weight_and_ignores_case() {
+		$key = BatMove_Logic::rates_cache_key( 'EGC', 'Cairo', 1.2 );
+		$this->assertSame( $key, BatMove_Logic::rates_cache_key( ' egc', 'cairo ', 1.5 ) );
+		$this->assertNotSame( $key, BatMove_Logic::rates_cache_key( 'EGC', 'Cairo', 1.6 ) );
+		$this->assertNotSame( $key, BatMove_Logic::rates_cache_key( 'EGGZ', 'Cairo', 1.2 ) );
+		$this->assertNotSame( $key, BatMove_Logic::rates_cache_key( 'EGC', 'Nasr City', 1.2 ) );
+		$this->assertLessThan( 172, strlen( $key ) );
 	}
 
 	public function test_prepaid_order_has_no_cod_even_in_other_currency() {
 		$built = BatMove_Logic::build_payload( $this->order( array( 'payment_method' => 'stripe', 'currency' => 'USD' ) ), $this->cfg() );
-		$this->assertSame( 0, $built['payload']['cashOnDeliveryEgp'] );
+		$this->assertSame( 'prepaid', $built['payload']['paymentType'] );
+		$this->assertArrayNotHasKey( 'codAmountEgp', $built['payload'] );
 	}
 
 	public function test_cod_in_other_currency_is_refused() {
@@ -103,7 +181,7 @@ final class LogicTest extends TestCase {
 
 	public function test_governorate_falls_back_to_label_without_a_state_code() {
 		$built = BatMove_Logic::build_payload( $this->order( array( 'state_code' => '', 'state_label' => 'Giza' ) ), $this->cfg() );
-		$this->assertSame( 'Giza', $built['payload']['dropAddress']['governorate'] );
+		$this->assertSame( 'Giza', $built['payload']['destination']['governorate'] );
 	}
 
 	public function test_cod_is_total_minus_refunds_and_never_negative() {
@@ -111,9 +189,9 @@ final class LogicTest extends TestCase {
 		$this->assertSame( 0, BatMove_Logic::cod_amount( '100', '100' ) );
 		$this->assertSame( 0, BatMove_Logic::cod_amount( '100', '150' ) );
 		$built = BatMove_Logic::build_payload( $this->order( array( 'refunded' => 49.5 ) ), $this->cfg() );
-		$this->assertSame( 300.0, $built['payload']['cashOnDeliveryEgp'] );
+		$this->assertSame( 300.0, $built['payload']['codAmountEgp'] );
 		$built = BatMove_Logic::build_payload( $this->order( array( 'refunded' => 349.5 ) ), $this->cfg() );
-		$this->assertSame( 0, $built['payload']['cashOnDeliveryEgp'] );
+		$this->assertSame( 0, $built['payload']['codAmountEgp'] );
 	}
 
 	/**
@@ -139,16 +217,6 @@ final class LogicTest extends TestCase {
 		);
 	}
 
-	public function test_idempotency_conflict_triggers_one_keyless_repeat() {
-		$body = array( 'code' => 'IDEMPOTENCY_KEY_REUSED', 'message' => 'x' );
-		$this->assertTrue( BatMove_Logic::should_retry_without_key( 409, $body ) );
-		$this->assertTrue( BatMove_Logic::should_retry_without_key( 409, array( 'error' => $body ) ) );
-		$this->assertFalse( BatMove_Logic::should_retry_without_key( 409, array( 'code' => 'REFERENCE_TAKEN' ) ) );
-		$this->assertFalse( BatMove_Logic::should_retry_without_key( 409, null ) );
-		$this->assertFalse( BatMove_Logic::should_retry_without_key( 422, $body ) );
-		$this->assertFalse( BatMove_Logic::retry_decision( 409, 1 )['retry'] );
-	}
-
 	public function test_error_code_extraction() {
 		$this->assertSame( 'ZONE_UNRESOLVED', BatMove_Logic::error_code( array( 'code' => 'ZONE_UNRESOLVED' ) ) );
 		$this->assertSame( 'ZONE_UNRESOLVED', BatMove_Logic::error_code( array( 'error' => array( 'code' => 'ZONE_UNRESOLVED' ) ) ) );
@@ -171,9 +239,9 @@ final class LogicTest extends TestCase {
 
 	public function test_alt_phone_only_when_different_and_valid() {
 		$same = BatMove_Logic::build_payload( $this->order( array( 'alt_phone' => '+201012345678' ) ), $this->cfg() );
-		$this->assertArrayNotHasKey( 'recipientAltPhoneE164', $same['payload'] );
+		$this->assertArrayNotHasKey( 'altPhone', $same['payload']['recipient'] );
 		$other = BatMove_Logic::build_payload( $this->order( array( 'alt_phone' => '01112345678' ) ), $this->cfg() );
-		$this->assertSame( '+201112345678', $other['payload']['recipientAltPhoneE164'] );
+		$this->assertSame( '+201112345678', $other['payload']['recipient']['altPhone'] );
 	}
 
 	public function test_reference_round_trip_and_foreign_references() {
